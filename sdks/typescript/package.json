@@ -1,0 +1,105 @@
+{
+  "name": "postcare-plus-ts",
+  "version": "1.0.0",
+  "description": "Demo API for the PostCare Plus storyline (a fictional composite payer used for SE enablement). Supports the \"PA Triage Assistant\" narrative: checking member eligibility, looking up coverage/formulary policy for a procedure, and submitting/tracking prior authorization (PA) requests before a procedure is covered. Intended for upload into Fabric's Interface Registry and exposure as a gateway route. v2 adds coverage policy lookup (GET /coverage-policies/{procedureCode}) on top of v1 — use this to demo Fabric's iterative \"add a route to an existing API\" workflow.",
+  "source": "./src/index.ts",
+  "type": "commonjs",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.mjs",
+  "browser": {
+    "fs": false,
+    "os": false,
+    "path": false,
+    "stream": false,
+    "crypto": false
+  },
+  "types": "./dist/cjs/index.d.ts",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "test": "vitest",
+    "build": "pnpm build:cjs && pnpm build:esm",
+    "build:cjs": "tsc --project ./tsconfig.cjs.json",
+    "build:esm": "tsc --project ./tsconfig.esm.json && node scripts/rename-to-esm-files.js dist/esm",
+    "format": "biome format --write --skip-parse-errors --no-errors-on-unmatched --max-diagnostics=none",
+    "format:check": "biome format --skip-parse-errors --no-errors-on-unmatched --max-diagnostics=none",
+    "lint": "biome lint --skip-parse-errors --no-errors-on-unmatched --max-diagnostics=none",
+    "lint:fix": "biome lint --fix --unsafe --skip-parse-errors --no-errors-on-unmatched --max-diagnostics=none",
+    "check": "biome check --skip-parse-errors --no-errors-on-unmatched --max-diagnostics=none",
+    "check:fix": "biome check --fix --unsafe --skip-parse-errors --no-errors-on-unmatched --max-diagnostics=none",
+    "prepublishOnly": "chmod +x ./scripts/prepublish.sh && ./scripts/prepublish.sh && npm run build",
+    "test-example": "cd examples && tsc --noEmit"
+  },
+  "keywords": [
+    "typescript",
+    "sdk",
+    "api",
+    "client"
+  ],
+  "files": [
+    "dist",
+    "reference.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "author": "",
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^22.14.0",
+    "vitest": "^3.2.4",
+    "@biomejs/biome": "2.4.10",
+    "webpack": "^5.105.4",
+    "ts-loader": "^9.5.4"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.mts",
+        "default": "./dist/esm/index.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "default": "./dist/cjs/index.js"
+    },
+    "./package.json": "./package.json",
+    "./coveragePolicies": {
+      "import": {
+        "types": "./dist/esm/api/resources/coveragePolicies/exports.d.mts",
+        "default": "./dist/esm/api/resources/coveragePolicies/exports.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/api/resources/coveragePolicies/exports.d.ts",
+        "default": "./dist/cjs/api/resources/coveragePolicies/exports.js"
+      },
+      "default": "./dist/cjs/api/resources/coveragePolicies/exports.js"
+    },
+    "./eligibility": {
+      "import": {
+        "types": "./dist/esm/api/resources/eligibility/exports.d.mts",
+        "default": "./dist/esm/api/resources/eligibility/exports.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/api/resources/eligibility/exports.d.ts",
+        "default": "./dist/cjs/api/resources/eligibility/exports.js"
+      },
+      "default": "./dist/cjs/api/resources/eligibility/exports.js"
+    },
+    "./priorAuthorizations": {
+      "import": {
+        "types": "./dist/esm/api/resources/priorAuthorizations/exports.d.mts",
+        "default": "./dist/esm/api/resources/priorAuthorizations/exports.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/api/resources/priorAuthorizations/exports.d.ts",
+        "default": "./dist/cjs/api/resources/priorAuthorizations/exports.js"
+      },
+      "default": "./dist/cjs/api/resources/priorAuthorizations/exports.js"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+navigation:
+  - api: API Reference
+    paginated: true
+    specs:
+      - type: openapi
+        path: ../openapi.yml

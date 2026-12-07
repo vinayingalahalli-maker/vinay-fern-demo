@@ -1,0 +1,268 @@
+openapi: 3.0.3
+info:
+  title: PostCare Plus Prior Authorization API
+  description: >
+    Demo API for the PostCare Plus storyline (a fictional composite payer used
+    for SE enablement). Supports the "PA Triage Assistant" narrative: checking
+    member eligibility, looking up coverage/formulary policy for a procedure,
+    and submitting/tracking prior authorization (PA) requests before a
+    procedure is covered. Intended for upload into Fabric's Interface
+    Registry and exposure as a gateway route.
+
+    v2 adds coverage policy lookup (GET /coverage-policies/{procedureCode})
+    on top of v1 — use this to demo Fabric's iterative "add a route to an
+    existing API" workflow.
+  version: "2.0.0"
+servers:
+  - url: https://api.postcareplus.example.com/v1
+    description: PostCare Plus demo environment
+  - url: http://127.0.0.1:4010
+    description: Local mock (Prism)
+tags:
+  - name: Eligibility
+    description: Member eligibility checks
+  - name: Coverage Policies
+    description: Formulary and coverage policy lookups
+  - name: Prior Authorizations
+    description: Submit and track prior authorization requests
+
+paths:
+  /eligibility:
+    get:
+      tags: [Eligibility]
+      summary: Check member eligibility
+      operationId: getMemberEligibility
+      parameters:
+        - name: memberId
+          in: query
+          required: true
+          description: PostCare Plus member identifier
+          schema:
+            type: string
+            example: PCP-4471902
+      responses:
+        "200":
+          description: Member eligibility details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EligibilityResponse"
+              example:
+                memberId: PCP-4471902
+                eligible: true
+                planName: PostCare Plus Gold PPO
+                effectiveDate: "2026-01-01"
+        "404":
+          description: Member not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /coverage-policies/{procedureCode}:
+    get:
+      tags: [Coverage Policies]
+      summary: Look up the coverage/formulary policy for a procedure code
+      description: >
+        New in v2. Returns whether a procedure requires prior authorization
+        and the coverage criteria used by the PA Triage Assistant to produce
+        a triage recommendation.
+      operationId: getCoveragePolicy
+      parameters:
+        - name: procedureCode
+          in: path
+          required: true
+          description: CPT procedure code
+          schema:
+            type: string
+            example: "70551"
+      responses:
+        "200":
+          description: Coverage policy details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoveragePolicy"
+              example:
+                procedureCode: "70551"
+                policyName: Imaging - Brain MRI without contrast
+                priorAuthRequired: true
+                coverageCriteria: "Requires documented first-line treatment failure (e.g. medication trial) within prior 90 days."
+                formularyTier: null
+        "404":
+          description: No coverage policy found for this procedure code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /prior-authorizations:
+    post:
+      tags: [Prior Authorizations]
+      summary: Submit a new prior authorization request
+      operationId: createPriorAuthorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriorAuthorizationRequest"
+            example:
+              memberId: PCP-4471902
+              procedureCode: "70551"
+              diagnosisCode: "G43.909"
+              clinicalNotes: "Patient reports recurring migraines unresponsive to first-line treatment; requesting MRI brain w/o contrast."
+      responses:
+        "201":
+          description: Prior authorization request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriorAuthorization"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    get:
+      tags: [Prior Authorizations]
+      summary: List prior authorization requests
+      operationId: listPriorAuthorizations
+      parameters:
+        - name: memberId
+          in: query
+          required: false
+          description: Filter by member identifier
+          schema:
+            type: string
+            example: PCP-4471902
+      responses:
+        "200":
+          description: List of prior authorization requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriorAuthorization"
+
+  /prior-authorizations/{paId}:
+    get:
+      tags: [Prior Authorizations]
+      summary: Get the status of a prior authorization request
+      operationId: getPriorAuthorization
+      parameters:
+        - name: paId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PA-00012345
+      responses:
+        "200":
+          description: Prior authorization details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriorAuthorization"
+        "404":
+          description: Prior authorization not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  schemas:
+    EligibilityResponse:
+      type: object
+      properties:
+        memberId:
+          type: string
+          example: PCP-4471902
+        eligible:
+          type: boolean
+        planName:
+          type: string
+          example: PostCare Plus Gold PPO
+        effectiveDate:
+          type: string
+          format: date
+
+    CoveragePolicy:
+      type: object
+      properties:
+        procedureCode:
+          type: string
+          example: "70551"
+        policyName:
+          type: string
+          example: Imaging - Brain MRI without contrast
+        priorAuthRequired:
+          type: boolean
+        coverageCriteria:
+          type: string
+        formularyTier:
+          type: string
+          nullable: true
+          description: Only applicable to drug/medication procedure codes
+
+    PriorAuthorizationRequest:
+      type: object
+      required: [memberId, procedureCode, diagnosisCode]
+      properties:
+        memberId:
+          type: string
+          example: PCP-4471902
+        procedureCode:
+          type: string
+          description: CPT procedure code
+          example: "70551"
+        diagnosisCode:
+          type: string
+          description: ICD-10 diagnosis code
+          example: G43.909
+        clinicalNotes:
+          type: string
+
+    PriorAuthorization:
+      type: object
+      properties:
+        paId:
+          type: string
+          example: PA-00012345
+        memberId:
+          type: string
+          example: PCP-4471902
+        procedureCode:
+          type: string
+          example: "70551"
+        diagnosisCode:
+          type: string
+          example: G43.909
+        status:
+          type: string
+          enum: [submitted, under-review, approved, denied, needs-more-info]
+          example: under-review
+        triageRecommendation:
+          type: string
+          description: Output of the PA Triage Assistant
+          enum: [ready-to-approve, needs-more-info, route-to-clinical-review]
+          example: route-to-clinical-review
+        submittedAt:
+          type: string
+          format: date-time
+        decisionAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string

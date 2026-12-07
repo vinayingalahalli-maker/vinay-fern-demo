@@ -1,0 +1,15 @@
+instances:
+  - url: https://customer-edu.docs.buildwithfern.com
+title: Customer Edu | Documentation
+settings:
+  disable-explorer-proxy: true
+versions:
+  - display-name: v2
+    path: ./versions/v2.yml
+    availability: stable
+  - display-name: v1
+    path: ./versions/v1.yml
+    availability: deprecated
+colors:
+  accentPrimary: '#ffffff'
+  background: '#000000'

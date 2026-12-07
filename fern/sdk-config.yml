@@ -1,0 +1,20 @@
+schemaVersion: sdk-config/v1
+sdkName: postcare-plus
+
+source:
+  specs:
+    - id: postcare-v2
+      type: openapi
+      path: ./openapi-v2.yml
+
+targets:
+  - language: typescript
+    package:
+      packageName: postcare-plus-ts
+    output:
+      delivery: files
+      path: ../sdks/typescript
+  - language: mcp
+    output:
+      delivery: hosted
+      slug: postcare-pa
